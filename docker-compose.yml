@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  app:
+    image: golang:1.25.3
+    container_name: gocloud_app
+    working_dir: /app
+    command: sh -c "go mod download && go run cmd/server/main.go"
+    environment:
+      - DB_HOST=${DB_HOST:-localhost}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_USER=${DB_USER:-gocloud}
+      - DB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD is required}
+      - DB_NAME=${DB_NAME:-gocloud_db}
+      - DB_SSLMODE=${DB_SSLMODE:-disable}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
+      - JWT_EXPIRATION_HOURS=${JWT_EXPIRATION_HOURS:-24}
+      - JWT_REFRESH_EXPIRATION_HOURS=${JWT_REFRESH_EXPIRATION_HOURS:-168}
+      - FILE_STORAGE_PATH=/data
+      - MAX_FILE_SIZE_MB=${MAX_FILE_SIZE_MB:-100}
+      - SERVER_PORT=${SERVER_PORT:-8081}
+      - SERVER_HOST=0.0.0.0
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:8084}
+    ports:
+      - "0.0.0.0:8081:8081"
+    volumes:
+      - ${DATA_PATH:-./data}:/data
+      - ./:/app:ro
+    network_mode: bridge
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: gocloud_frontend
+    ports:
+      - "8084:80"
+    restart: unless-stopped
